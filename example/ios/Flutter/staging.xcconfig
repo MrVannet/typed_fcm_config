@@ -1,0 +1,3 @@
+#include "Debug.xcconfig"
+PRODUCT_BUNDLE_IDENTIFIER=com.fcmconfig.staging
+APP_DISPLAY_NAME=FCM Config Staging

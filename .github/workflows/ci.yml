@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Format, Analyze, Test & Dry-Run
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install package dependencies
+        run: flutter pub get
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run unit tests with coverage
+        run: flutter test --coverage
+
+      - name: Report coverage summary
+        run: |
+          awk -F: '/^LF:/ {lf+=$2} /^LH:/ {lh+=$2} END {printf "Line coverage: %d/%d (%.1f%%)\n", lh, lf, (lf>0 ? lh*100/lf : 0)}' coverage/lcov.info
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-coverage
+          path: coverage/lcov.info
+
+      - name: Validate example application
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Validate pub.dev package metadata (dry-run)
+        run: flutter pub publish --dry-run

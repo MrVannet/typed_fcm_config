@@ -1,0 +1,18 @@
+<!-- Sample AndroidManifest.xml additions for fcm_config -->
+<!-- Copy the relevant entries into your consuming app's android/app/src/main/AndroidManifest.xml -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required on Android 13+ (API 33+) for runtime notification permissions -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- Default FCM notification channel ID matching NotificationConfig.defaultChannelId -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="general_channel" />
+
+        <!-- Default FCM small notification icon -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+    </application>
+</manifest>

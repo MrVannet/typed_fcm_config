@@ -1,0 +1,16 @@
+{
+  "flavor": "uat",
+  "appName": "FCM Config UAT",
+  "applicationId": "com.fcmconfig.uat",
+  "baseUrl": "https://api-uat.fcmconfig.example.com",
+  "enableLogging": true,
+  "timeoutSeconds": 30,
+  "features": {
+    "promoNotifications": true,
+    "debugTools": false
+  },
+  "variables": {
+    "topicPrefix": "fcmconfig",
+    "defaultChannelId": "general_channel"
+  }
+}

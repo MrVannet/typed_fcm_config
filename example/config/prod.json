@@ -1,0 +1,17 @@
+{
+  "flavor": "prod",
+  "appName": "FCM Config",
+  "applicationId": "com.fcmconfig.mobile",
+  "baseUrl": "https://api.fcmconfig.example.com",
+  "isProduction": true,
+  "enableLogging": false,
+  "timeoutSeconds": 30,
+  "features": {
+    "promoNotifications": true,
+    "debugTools": false
+  },
+  "variables": {
+    "topicPrefix": "fcmconfig",
+    "defaultChannelId": "general_channel"
+  }
+}

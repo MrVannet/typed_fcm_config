@@ -1,0 +1,16 @@
+{
+  "flavor": "dev",
+  "appName": "FCM Config Dev",
+  "applicationId": "com.fcmconfig.dev",
+  "baseUrl": "https://api-dev.fcmconfig.example.com",
+  "enableLogging": true,
+  "timeoutSeconds": 30,
+  "features": {
+    "promoNotifications": true,
+    "debugTools": true
+  },
+  "variables": {
+    "topicPrefix": "fcmconfig",
+    "defaultChannelId": "general_channel"
+  }
+}

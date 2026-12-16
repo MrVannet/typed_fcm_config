@@ -1,0 +1,3 @@
+#include "Release.xcconfig"
+PRODUCT_BUNDLE_IDENTIFIER=com.fcmconfig.mobile
+APP_DISPLAY_NAME=FCM Config

@@ -1,0 +1,40 @@
+# Build, test coverage, IDE, and local tooling artifacts
+build/
+example/build/
+coverage/
+.dart_tool/
+example/.dart_tool/
+.idea/
+example/.idea/
+*.iml
+example/*.iml
+example/android/*.iml
+.DS_Store
+.metadata
+example/.metadata
+.flutter-plugins
+.flutter-plugins-dependencies
+example/.flutter-plugins
+example/.flutter-plugins-dependencies
+pubspec.lock
+example/pubspec.lock
+example/android/local.properties
+example/android/.gradle/
+example/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+example/ios/Flutter/Generated.xcconfig
+example/ios/Flutter/ephemeral/
+example/ios/Flutter/flutter_export_environment.sh
+example/ios/Runner/GeneratedPluginRegistrant.*
+example/macos/Flutter/ephemeral/
+example/macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Repository-only docs, CI workflows, and agent guides (kept in Git; excluded from pub archive)
+docs/
+.github/
+AGENTS.md
+
+# Never publish real Firebase configs or service accounts
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options_*.dart
+**/*service-account*.json

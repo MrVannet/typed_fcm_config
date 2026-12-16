@@ -1,0 +1,8 @@
+// Application-level settings for the Runner target.
+PRODUCT_NAME = fcm_config_example
+
+// Default production bundle identifier
+PRODUCT_BUNDLE_IDENTIFIER = com.fcmconfig.mobile
+
+// The copyright displayed in application information
+PRODUCT_COPYRIGHT = Copyright © 2026 com.fcmconfig. All rights reserved.
