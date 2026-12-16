@@ -71,7 +71,7 @@ Add `typed_fcm_config` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  typed_fcm_config: ^0.0.1
+  typed_fcm_config: ^0.0.3
 ```
 
 Or via Git / local path for private consumption:
@@ -81,7 +81,7 @@ dependencies:
   typed_fcm_config:
     git:
       url: https://github.com/MrVannet/typed_fcm_config.git
-      ref: v0.0.1
+      ref: v0.0.3
 ```
 
 Then run:
