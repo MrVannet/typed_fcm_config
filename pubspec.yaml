@@ -3,7 +3,7 @@ description: >-
   Production-ready Flutter package for Firebase Cloud Messaging (FCM), device
   token management, topic subscriptions, local notifications, permissions, and
   secure notification navigation.
-version: 0.0.1
+version: 0.0.2
 repository: https://github.com/MrVannet/typed_fcm_config
 issue_tracker: https://github.com/MrVannet/typed_fcm_config/issues
 documentation: https://github.com/MrVannet/typed_fcm_config#readme
