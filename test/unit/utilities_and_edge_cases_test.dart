@@ -218,7 +218,7 @@ void main() {
     );
 
     test(
-      'resolves platform-specific channel sounds and supports custom NotificationDetails builder',
+      'resolves platform-specific channel sounds and supports LocalNotificationOptions builder',
       () async {
         const channel = NotificationChannelConfig(
           id: 'alerts',
@@ -242,9 +242,23 @@ void main() {
             DefaultLocalNotificationAdapter.buildDefaultNotificationDetails(
               channel: channel,
               defaultAndroidIcon: '@mipmap/ic_launcher',
+              options: const LocalNotificationOptions(
+                subtitle: 'Operations',
+                bigText: 'Detailed multi-line maintenance alert body.',
+                summaryText: 'Ops Team',
+                threadIdentifier: 'ops-thread',
+                ongoing: true,
+                badgeNumber: 3,
+              ),
             );
         expect(defaultDetails.android?.sound?.sound, 'urgent_chime');
+        expect(defaultDetails.android?.ongoing, isTrue);
+        expect(defaultDetails.android?.subText, 'Operations');
+        expect(defaultDetails.android?.styleInformation, isNotNull);
         expect(defaultDetails.iOS?.sound, 'urgent_chime.caf');
+        expect(defaultDetails.iOS?.subtitle, 'Operations');
+        expect(defaultDetails.iOS?.threadIdentifier, 'ops-thread');
+        expect(defaultDetails.iOS?.badgeNumber, 3);
         expect(defaultDetails.macOS?.sound, 'urgent_chime.caf');
 
         final fcm = FCMConfig(
@@ -255,12 +269,9 @@ void main() {
           delay: noDelay,
         );
 
-        const customDetails = NotificationDetails(
-          android: AndroidNotificationDetails(
-            'alerts',
-            'Urgent Alerts',
-            ongoing: true,
-          ),
+        const builderOptions = LocalNotificationOptions(
+          ongoing: true,
+          bigText: 'Expanded alert details',
         );
 
         await fcm.initialize(
@@ -268,32 +279,29 @@ void main() {
           config: const NotificationConfig(
             channels: <NotificationChannelConfig>[channel],
           ),
-          notificationDetailsBuilder: (msg, ch, defaults) => customDetails,
+          localNotificationOptionsBuilder: (msg, ch) => builderOptions,
         );
 
         await fcm.localNotifications.showSimple(
           id: 501,
           title: 'Ongoing Alert',
-          body: 'Custom details from builder',
+          body: 'Custom options from builder',
           channelId: 'alerts',
         );
-        expect(local.shownNotificationDetails.last, same(customDetails));
+        expect(local.shownNotificationOptions.last, same(builderOptions));
 
-        const perCallOverride = NotificationDetails(
-          android: AndroidNotificationDetails(
-            'alerts',
-            'Urgent Alerts',
-            silent: true,
-          ),
+        const perCallOverride = LocalNotificationOptions(
+          silent: true,
+          tag: 'quiet-update',
         );
         await fcm.localNotifications.showSimple(
           id: 502,
           title: 'Override',
           body: 'Per-call override',
           channelId: 'alerts',
-          notificationDetails: perCallOverride,
+          options: perCallOverride,
         );
-        expect(local.shownNotificationDetails.last, same(perCallOverride));
+        expect(local.shownNotificationOptions.last, same(perCallOverride));
 
         await fcm.dispose(closeStreams: true);
       },

@@ -2,7 +2,7 @@ name: typed_fcm_config
 description: >-
   Strongly typed Flutter package for Firebase Cloud Messaging (FCM): token
   management, topics, local notifications, permissions, and safe navigation.
-version: 0.0.3
+version: 0.0.4
 repository: https://github.com/MrVannet/typed_fcm_config
 issue_tracker: https://github.com/MrVannet/typed_fcm_config/issues
 documentation: https://github.com/MrVannet/typed_fcm_config#readme

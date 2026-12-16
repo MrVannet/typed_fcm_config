@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-
 import '../config/notification_channel_config.dart';
 import '../config/notification_config.dart';
 import '../core/firebase_adapters.dart';
@@ -10,6 +8,7 @@ import '../enums/notification_source.dart';
 import '../exceptions/fcm_config_exception.dart';
 import '../interfaces/fcm_logger.dart';
 import '../models/fcm_notification_message.dart';
+import '../models/local_notification_options.dart';
 
 /// Callback invoked when the user taps a local notification.
 typedef LocalNotificationTapCallback =
@@ -38,15 +37,15 @@ class LocalNotificationService {
   final List<LocalNotificationTapCallback> _tapCallbacks =
       <LocalNotificationTapCallback>[];
 
-  LocalNotificationDetailsBuilder? _detailsBuilder;
+  LocalNotificationOptionsBuilder? _optionsBuilder;
   bool _localInitialized = false;
 
-  /// Configures an optional [LocalNotificationDetailsBuilder] used to customize
-  /// platform [NotificationDetails] (e.g. rich images via `message.imageUrl`,
-  /// `BigTextStyleInformation`, action buttons, or Apple attachments) whenever
-  /// a local notification is shown.
-  void setDetailsBuilder(LocalNotificationDetailsBuilder? builder) {
-    _detailsBuilder = builder;
+  /// Configures an optional [LocalNotificationOptionsBuilder] used to customize
+  /// [LocalNotificationOptions] (e.g. Android big-text style, grouping, ongoing
+  /// flags, Apple subtitle/threading, or platform-native escape-hatch details)
+  /// whenever a local notification is shown.
+  void setOptionsBuilder(LocalNotificationOptionsBuilder? builder) {
+    _optionsBuilder = builder;
   }
 
   /// Whether local notifications have been initialized.
@@ -72,7 +71,7 @@ class LocalNotificationService {
   /// Android channels. Called internally by `FCMConfig.initialize()`.
   Future<void> initializeInternal({
     required void Function(FcmNotificationMessage message) onTap,
-    DidReceiveBackgroundNotificationResponseCallback? onBackgroundTap,
+    BackgroundLocalNotificationCallback? onBackgroundTap,
   }) async {
     final config = _getConfig();
     if (!config.enableLocalNotifications) {
@@ -152,12 +151,12 @@ class LocalNotificationService {
   /// channel from [channelId], `message.channelId`, or the configured default
   /// channel.
   ///
-  /// Supply [notificationDetails] to customize platform-specific options for
-  /// this notification, or configure a global builder via [setDetailsBuilder].
+  /// Supply [options] to customize presentation for this notification, or
+  /// configure a global builder via [setOptionsBuilder].
   Future<void> show(
     FcmNotificationMessage message, {
     String? channelId,
-    NotificationDetails? notificationDetails,
+    LocalNotificationOptions? options,
   }) async {
     _ensureInitialized();
     _ensureLocalSupported('show');
@@ -170,19 +169,10 @@ class LocalNotificationService {
     final resolvedChannel = _resolveChannel(channelId ?? message.channelId);
 
     try {
-      var effectiveDetails = notificationDetails;
-      final builder = _detailsBuilder;
-      if (effectiveDetails == null && builder != null) {
-        final defaultDetails =
-            DefaultLocalNotificationAdapter.buildDefaultNotificationDetails(
-              channel: resolvedChannel,
-              defaultAndroidIcon: config.defaultAndroidIcon,
-            );
-        effectiveDetails = await builder(
-          message,
-          resolvedChannel,
-          defaultDetails,
-        );
+      var effectiveOptions = options;
+      final builder = _optionsBuilder;
+      if (effectiveOptions == null && builder != null) {
+        effectiveOptions = await builder(message, resolvedChannel);
       }
 
       await _adapter.show(
@@ -190,7 +180,7 @@ class LocalNotificationService {
         channel: resolvedChannel,
         defaultAndroidIcon: config.defaultAndroidIcon,
         payload: message.toPayloadString(),
-        notificationDetails: effectiveDetails,
+        options: effectiveOptions,
       );
       _getLogger().debug(
         'Displayed local notification.',
@@ -217,7 +207,7 @@ class LocalNotificationService {
     String? channelId,
     String? route,
     Map<String, dynamic> data = const <String, dynamic>{},
-    NotificationDetails? notificationDetails,
+    LocalNotificationOptions? options,
   }) => show(
     FcmNotificationMessage(
       id: id,
@@ -229,7 +219,7 @@ class LocalNotificationService {
       source: NotificationSource.local,
     ),
     channelId: channelId,
-    notificationDetails: notificationDetails,
+    options: options,
   );
 
   /// Cancels a single displayed notification by [id].
@@ -267,7 +257,7 @@ class LocalNotificationService {
   /// Resets in-memory state during `FCMConfig.dispose()`.
   void reset() {
     _localInitialized = false;
-    _detailsBuilder = null;
+    _optionsBuilder = null;
     _channels.clear();
     _tapCallbacks.clear();
   }

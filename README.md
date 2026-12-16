@@ -71,7 +71,7 @@ Add `typed_fcm_config` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  typed_fcm_config: ^0.0.3
+  typed_fcm_config: ^0.0.4
 ```
 
 Or via Git / local path for private consumption:
@@ -81,7 +81,7 @@ dependencies:
   typed_fcm_config:
     git:
       url: https://github.com/MrVannet/typed_fcm_config.git
-      ref: v0.0.3
+      ref: v0.0.4
 ```
 
 Then run:
@@ -346,11 +346,14 @@ const config = NotificationConfig(
   ],
 );
 
-// Customize platform NotificationDetails (e.g. BigText, BigPicture for message.imageUrl, or actions):
+// Customize local notification presentation (WASM-safe across Android/iOS/macOS/Web):
 await FCMConfig.instance.initialize(
   options: DefaultFirebaseOptions.currentPlatform,
   config: config,
-  notificationDetailsBuilder: (message, channel, defaultDetails) => defaultDetails,
+  localNotificationOptionsBuilder: (message, channel) => LocalNotificationOptions(
+    bigText: message.body,
+    threadIdentifier: channel.id,
+  ),
 );
 
 // Trigger or cancel local notifications directly

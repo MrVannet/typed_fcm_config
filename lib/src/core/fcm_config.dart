@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../config/flavor_config_adapter.dart';
 import '../config/notification_config.dart';
@@ -18,6 +17,7 @@ import '../interfaces/token_sync_adapter.dart';
 import '../interfaces/topic_backend_adapter.dart';
 import '../interfaces/topic_subscription_store.dart';
 import '../models/fcm_notification_message.dart';
+import '../models/local_notification_options.dart';
 import '../models/topic_models.dart';
 import '../services/local_notification_service.dart';
 import '../services/permission_service.dart';
@@ -222,9 +222,8 @@ class FCMConfig {
     NotificationRouteResolver? routeResolver,
     ForegroundMessageCallback? onForegroundMessage,
     BackgroundMessageHandler? onBackgroundMessage,
-    DidReceiveBackgroundNotificationResponseCallback?
-    onBackgroundLocalNotificationTap,
-    LocalNotificationDetailsBuilder? notificationDetailsBuilder,
+    BackgroundLocalNotificationCallback? onBackgroundLocalNotificationTap,
+    LocalNotificationOptionsBuilder? localNotificationOptionsBuilder,
   }) async {
     if (_isPermanentlyClosed) {
       throw const FcmInitializationException(
@@ -255,7 +254,7 @@ class FCMConfig {
       onForegroundMessage: onForegroundMessage,
       onBackgroundMessage: onBackgroundMessage,
       onBackgroundLocalNotificationTap: onBackgroundLocalNotificationTap,
-      notificationDetailsBuilder: notificationDetailsBuilder,
+      localNotificationOptionsBuilder: localNotificationOptionsBuilder,
     );
     _inFlightInit = future;
 
@@ -279,9 +278,8 @@ class FCMConfig {
     NotificationRouteResolver? routeResolver,
     ForegroundMessageCallback? onForegroundMessage,
     BackgroundMessageHandler? onBackgroundMessage,
-    DidReceiveBackgroundNotificationResponseCallback?
-    onBackgroundLocalNotificationTap,
-    LocalNotificationDetailsBuilder? notificationDetailsBuilder,
+    BackgroundLocalNotificationCallback? onBackgroundLocalNotificationTap,
+    LocalNotificationOptionsBuilder? localNotificationOptionsBuilder,
   }) {
     final profile = flavorProvider.resolveProfile();
     return initialize(
@@ -296,7 +294,7 @@ class FCMConfig {
       onForegroundMessage: onForegroundMessage,
       onBackgroundMessage: onBackgroundMessage,
       onBackgroundLocalNotificationTap: onBackgroundLocalNotificationTap,
-      notificationDetailsBuilder: notificationDetailsBuilder,
+      localNotificationOptionsBuilder: localNotificationOptionsBuilder,
     );
   }
 
@@ -400,9 +398,9 @@ class FCMConfig {
     required NotificationRouteResolver? routeResolver,
     required ForegroundMessageCallback? onForegroundMessage,
     required BackgroundMessageHandler? onBackgroundMessage,
-    required DidReceiveBackgroundNotificationResponseCallback?
+    required BackgroundLocalNotificationCallback?
     onBackgroundLocalNotificationTap,
-    required LocalNotificationDetailsBuilder? notificationDetailsBuilder,
+    required LocalNotificationOptionsBuilder? localNotificationOptionsBuilder,
   }) async {
     try {
       // Fail fast on invalid configuration before performing any side effects.
@@ -474,8 +472,8 @@ class FCMConfig {
         );
       }
 
-      if (notificationDetailsBuilder != null) {
-        _localNotifications.setDetailsBuilder(notificationDetailsBuilder);
+      if (localNotificationOptionsBuilder != null) {
+        _localNotifications.setOptionsBuilder(localNotificationOptionsBuilder);
       }
       await _localNotifications.initializeInternal(
         onTap: (FcmNotificationMessage message) {

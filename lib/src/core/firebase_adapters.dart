@@ -2,27 +2,26 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:meta/meta.dart';
 
 import '../config/notification_channel_config.dart';
-import '../enums/notification_importance.dart';
-import '../enums/notification_priority.dart';
 import '../models/fcm_notification_message.dart';
+import '../models/local_notification_options.dart';
 import '../models/notification_permission_result.dart';
 
-/// Optional builder allowing consuming apps to customize platform-specific
-/// [NotificationDetails] (such as Android `BigPictureStyleInformation`,
-/// `BigTextStyleInformation`, action buttons, or Apple attachments/interruption
-/// levels) without sacrificing `fcm_config`'s channel defaults.
-typedef LocalNotificationDetailsBuilder =
-    FutureOr<NotificationDetails> Function(
-      FcmNotificationMessage message,
-      NotificationChannelConfig channel,
-      NotificationDetails defaultDetails,
-    );
+export 'local_notification_adapter_default.dart'
+    show DefaultLocalNotificationAdapter;
 
-/// Normalized tap event delivered from `flutter_local_notifications`.
+/// Platform-agnostic signature for a top-level `@pragma('vm:entry-point')`
+/// background local notification tap handler.
+///
+/// On Android, iOS, and macOS, supply a top-level function accepting
+/// `NotificationResponse` from `package:flutter_local_notifications` (e.g.
+/// `void onBackgroundTap(NotificationResponse response)`). Ignored on Web,
+/// where Service Workers handle background notification clicks.
+typedef BackgroundLocalNotificationCallback = void Function(Never response);
+
+/// Normalized tap event delivered from local notification plugins.
 @immutable
 class LocalNotificationTapEvent {
   /// Creates a [LocalNotificationTapEvent].
@@ -204,8 +203,8 @@ class DefaultFirebaseMessagingAdapter implements FirebaseMessagingAdapter {
   }
 }
 
-/// Thin abstraction over `flutter_local_notifications` enabling deterministic
-/// unit testing.
+/// Thin abstraction over local notifications enabling deterministic unit
+/// testing and WASM-safe Web support.
 abstract interface class LocalNotificationAdapter {
   /// Initializes local notifications and registers Android notification
   /// channels.
@@ -213,8 +212,7 @@ abstract interface class LocalNotificationAdapter {
     required String defaultAndroidIcon,
     required List<NotificationChannelConfig> channels,
     required void Function(LocalNotificationTapEvent event) onNotificationTap,
-    DidReceiveBackgroundNotificationResponseCallback?
-    onBackgroundNotificationTap,
+    BackgroundLocalNotificationCallback? onBackgroundNotificationTap,
   });
 
   /// Returns launch tap details if the app was opened from a local
@@ -226,15 +224,15 @@ abstract interface class LocalNotificationAdapter {
 
   /// Displays a local notification immediately.
   ///
-  /// Pass [notificationDetails] to override the default platform details for a
-  /// specific notification (e.g. BigPicture, BigText, action buttons, or
-  /// custom Apple attachments).
+  /// Pass [options] to customize presentation (such as Android big-text style,
+  /// grouping, ongoing flags, Apple subtitle/threading, or platform-native
+  /// escape-hatch details via `LocalNotificationOptions.platformDetails`).
   Future<void> show({
     required FcmNotificationMessage message,
     required NotificationChannelConfig channel,
     required String defaultAndroidIcon,
     String? payload,
-    NotificationDetails? notificationDetails,
+    LocalNotificationOptions? options,
   });
 
   /// Cancels a single notification by [id].
@@ -242,212 +240,4 @@ abstract interface class LocalNotificationAdapter {
 
   /// Cancels all active notifications.
   Future<void> cancelAll();
-}
-
-/// Production [LocalNotificationAdapter] backed by
-/// `package:flutter_local_notifications`.
-class DefaultLocalNotificationAdapter implements LocalNotificationAdapter {
-  /// Creates a [DefaultLocalNotificationAdapter].
-  DefaultLocalNotificationAdapter({
-    FlutterLocalNotificationsPlugin? plugin,
-    this.detailsBuilder,
-  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
-
-  final FlutterLocalNotificationsPlugin _plugin;
-
-  /// Optional global builder customizing [NotificationDetails] before display.
-  final LocalNotificationDetailsBuilder? detailsBuilder;
-
-  @override
-  Future<bool> initialize({
-    required String defaultAndroidIcon,
-    required List<NotificationChannelConfig> channels,
-    required void Function(LocalNotificationTapEvent event) onNotificationTap,
-    DidReceiveBackgroundNotificationResponseCallback?
-    onBackgroundNotificationTap,
-  }) async {
-    final settings = InitializationSettings(
-      android: AndroidInitializationSettings(defaultAndroidIcon),
-      // Never auto-request Apple permissions during local plugin init;
-      // PermissionService controls explicit permission prompts.
-      iOS: const DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-      macOS: const DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-      web: const WebInitializationSettings(),
-    );
-
-    final initialized = await _plugin.initialize(
-      settings: settings,
-      onDidReceiveNotificationResponse: (NotificationResponse response) {
-        onNotificationTap(
-          LocalNotificationTapEvent(
-            id: response.id,
-            payload: response.payload,
-            actionId: response.actionId,
-          ),
-        );
-      },
-      onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationTap,
-    );
-
-    final androidPlugin = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (androidPlugin != null) {
-      for (final channel in channels) {
-        await androidPlugin.createNotificationChannel(
-          AndroidNotificationChannel(
-            channel.id,
-            channel.name,
-            description: channel.description,
-            groupId: channel.groupId,
-            importance: _mapImportance(channel.importance),
-            playSound: channel.playSound,
-            sound: channel.effectiveAndroidSound != null
-                ? RawResourceAndroidNotificationSound(
-                    channel.effectiveAndroidSound!,
-                  )
-                : null,
-            enableVibration: channel.enableVibration,
-            vibrationPattern: channel.vibrationPattern,
-            showBadge: channel.showBadge,
-            enableLights: channel.enableLights,
-          ),
-        );
-      }
-    }
-
-    return initialized ?? true;
-  }
-
-  @override
-  Future<LocalNotificationTapEvent?> getLaunchNotification() async {
-    final details = await _plugin.getNotificationAppLaunchDetails();
-    if (details == null || !details.didNotificationLaunchApp) {
-      return null;
-    }
-    final response = details.notificationResponse;
-    if (response == null) {
-      return null;
-    }
-    return LocalNotificationTapEvent(
-      id: response.id,
-      payload: response.payload,
-      actionId: response.actionId,
-    );
-  }
-
-  @override
-  Future<bool?> requestAndroidPermission() async {
-    final androidPlugin = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    return androidPlugin?.requestNotificationsPermission();
-  }
-
-  @override
-  Future<void> show({
-    required FcmNotificationMessage message,
-    required NotificationChannelConfig channel,
-    required String defaultAndroidIcon,
-    String? payload,
-    NotificationDetails? notificationDetails,
-  }) async {
-    final defaultDetails = buildDefaultNotificationDetails(
-      channel: channel,
-      defaultAndroidIcon: defaultAndroidIcon,
-    );
-
-    final builder = detailsBuilder;
-    final details =
-        notificationDetails ??
-        (builder != null
-            ? await builder(message, channel, defaultDetails)
-            : defaultDetails);
-
-    await _plugin.show(
-      id: message.id,
-      title: message.title,
-      body: message.body,
-      notificationDetails: details,
-      payload: payload ?? message.toPayloadString(),
-    );
-  }
-
-  /// Builds the default platform [NotificationDetails] for [channel].
-  static NotificationDetails buildDefaultNotificationDetails({
-    required NotificationChannelConfig channel,
-    required String defaultAndroidIcon,
-  }) {
-    final androidSound = channel.effectiveAndroidSound;
-    final appleSound = channel.effectiveAppleSound;
-
-    final androidDetails = AndroidNotificationDetails(
-      channel.id,
-      channel.name,
-      channelDescription: channel.description,
-      icon: channel.icon ?? defaultAndroidIcon,
-      importance: _mapImportance(channel.importance),
-      priority: _mapPriority(channel.priority),
-      playSound: channel.playSound,
-      sound: androidSound != null
-          ? RawResourceAndroidNotificationSound(androidSound)
-          : null,
-      enableVibration: channel.enableVibration,
-      vibrationPattern: channel.vibrationPattern,
-      channelShowBadge: channel.showBadge,
-      enableLights: channel.enableLights,
-    );
-
-    final darwinDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBanner: true,
-      presentList: true,
-      presentBadge: channel.showBadge,
-      presentSound: channel.playSound,
-      sound: appleSound,
-    );
-
-    return NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-      macOS: darwinDetails,
-      web: const WebNotificationDetails(),
-    );
-  }
-
-  @override
-  Future<void> cancel(int id) => _plugin.cancel(id: id);
-
-  @override
-  Future<void> cancelAll() => _plugin.cancelAll();
-
-  static Importance _mapImportance(NotificationImportance importance) =>
-      switch (importance) {
-        NotificationImportance.none => Importance.none,
-        NotificationImportance.min => Importance.min,
-        NotificationImportance.low => Importance.low,
-        NotificationImportance.defaultImportance =>
-          Importance.defaultImportance,
-        NotificationImportance.high => Importance.high,
-        NotificationImportance.max => Importance.max,
-      };
-
-  static Priority _mapPriority(NotificationPriority priority) =>
-      switch (priority) {
-        NotificationPriority.min => Priority.min,
-        NotificationPriority.low => Priority.low,
-        NotificationPriority.defaultPriority => Priority.defaultPriority,
-        NotificationPriority.high => Priority.high,
-        NotificationPriority.max => Priority.max,
-      };
 }
