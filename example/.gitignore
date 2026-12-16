@@ -51,4 +51,5 @@ app.*.map.json
 **/google-services.json
 **/GoogleService-Info.plist
 **/firebase_options_*.dart
+!lib/firebase_options_placeholder.dart
 **/*service-account*.json

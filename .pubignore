@@ -37,4 +37,5 @@ AGENTS.md
 **/google-services.json
 **/GoogleService-Info.plist
 **/firebase_options_*.dart
+!example/lib/firebase_options_placeholder.dart
 **/*service-account*.json

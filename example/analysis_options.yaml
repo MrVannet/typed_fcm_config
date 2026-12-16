@@ -1,4 +1,8 @@
 analyzer:
+  errors:
+    # Keep example compatible across Flutter >=3.44.0 while Flutter 3.47+
+    # transitions from package:flutter/material.dart to material_ui.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**
