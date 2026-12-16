@@ -3,18 +3,11 @@
 /// permission handling, and secure notification navigation.
 library;
 
-// Re-export key Firebase & local notification types needed by consuming
-// applications when calling FCMConfig.initialize(), customizing
-// NotificationDetails, or registering background handlers.
+// Re-export key Firebase types needed by consuming applications when calling
+// FCMConfig.initialize() or registering background handlers.
 export 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 export 'package:firebase_messaging/firebase_messaging.dart'
     show BackgroundMessageHandler, RemoteMessage;
-export 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show
-        AndroidNotificationDetails,
-        DarwinNotificationDetails,
-        NotificationDetails,
-        WebNotificationDetails;
 
 // Config
 export 'src/config/flavor_config_adapter.dart';
@@ -56,6 +49,7 @@ export 'src/interfaces/topic_subscription_store.dart';
 
 // Models
 export 'src/models/fcm_notification_message.dart';
+export 'src/models/local_notification_options.dart';
 export 'src/models/notification_permission_result.dart';
 export 'src/models/notification_type.dart';
 export 'src/models/route_allowlist.dart';

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:typed_fcm_config/typed_fcm_config.dart';
 
 /// Fake [FirebaseCoreAdapter] supporting pre-initialized state, delays,
@@ -281,8 +280,8 @@ class FakeLocalNotificationAdapter implements LocalNotificationAdapter {
   final List<(FcmNotificationMessage, NotificationChannelConfig, String?)>
   shownNotifications =
       <(FcmNotificationMessage, NotificationChannelConfig, String?)>[];
-  final List<NotificationDetails?> shownNotificationDetails =
-      <NotificationDetails?>[];
+  final List<LocalNotificationOptions?> shownNotificationOptions =
+      <LocalNotificationOptions?>[];
   final List<int> cancelledIds = <int>[];
   int cancelAllCalls = 0;
 
@@ -293,8 +292,7 @@ class FakeLocalNotificationAdapter implements LocalNotificationAdapter {
     required String defaultAndroidIcon,
     required List<NotificationChannelConfig> channels,
     required void Function(LocalNotificationTapEvent event) onNotificationTap,
-    DidReceiveBackgroundNotificationResponseCallback?
-    onBackgroundNotificationTap,
+    BackgroundLocalNotificationCallback? onBackgroundNotificationTap,
   }) async {
     initializeCalls++;
     if (throwOnInitialize) {
@@ -325,13 +323,13 @@ class FakeLocalNotificationAdapter implements LocalNotificationAdapter {
     required NotificationChannelConfig channel,
     required String defaultAndroidIcon,
     String? payload,
-    NotificationDetails? notificationDetails,
+    LocalNotificationOptions? options,
   }) async {
     if (throwOnShow) {
       throw Exception('Local show failed');
     }
     shownNotifications.add((message, channel, payload));
-    shownNotificationDetails.add(notificationDetails);
+    shownNotificationOptions.add(options);
   }
 
   @override

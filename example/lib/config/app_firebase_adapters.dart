@@ -212,7 +212,7 @@ class AppLocalNotificationAdapter implements LocalNotificationAdapter {
     required NotificationChannelConfig channel,
     required String defaultAndroidIcon,
     String? payload,
-    NotificationDetails? notificationDetails,
+    LocalNotificationOptions? options,
   }) async {
     shownMessages.add(message);
   }

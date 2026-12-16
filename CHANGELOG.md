@@ -5,6 +5,14 @@ All notable changes to `typed_fcm_config` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.0.4
+
+### Added
+- **Web WASM Compatibility (`is:wasm-ready`, 160/160 pub.dev score)**:
+  - Isolated `flutter_local_notifications` behind conditional imports (`local_notification_adapter_io.dart` vs `local_notification_adapter_web.dart` via `dart:js_interop`) so Web and WASM builds never pull in `dart:io`.
+  - Added WASM-safe `LocalNotificationOptions` and `LocalNotificationOptionsBuilder` (supporting `bigText`, `subtitle`, `summaryText`, `tag`, `groupKey`, `threadIdentifier`, `ongoing`, `silent`, `badgeNumber`, Apple presentation flags, and a native `platformDetails` escape hatch for Android/iOS/macOS).
+  - Added platform-agnostic `BackgroundLocalNotificationCallback` typedef for background local notification tap handlers.
+
 ## 0.0.3
 
 ### Changed
